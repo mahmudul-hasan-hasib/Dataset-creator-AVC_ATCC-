@@ -4,7 +4,7 @@ import { isActive, useApp } from "@/components/app-context";
 import { usePoll } from "@/lib/use-poll";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { Pause, Play, RefreshCw, Square } from "lucide-react";
+import { Pause, Play, RefreshCw, Square, Trash2 } from "lucide-react";
 import { JobStatus } from "@/components/job-status";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,6 +68,18 @@ export default function BatchQueuePage() {
     void refreshJobs(); void refreshQueue(id);
   };
 
+  const removeJob = async (id: string) => {
+    if (!window.confirm("Delete this job from the list?")) return;
+    const deleteOutput = window.confirm("Also delete the job's saved output folder?\nOK = delete output frames, Cancel = keep them on disk");
+    setProblem("");
+    try {
+      await api<any>(`/api/jobs/${id}${deleteOutput ? "?delete_output=true" : ""}`, { method: "DELETE" });
+      if (selectedJobId === id) setSelectedJobId("");
+      if (job?.id === id) setJob(null);
+    } catch (e: any) { setProblem(e.message || String(e)); }
+    void refreshJobs();
+  };
+
   const selected = jobs.find((j) => j.id === selectedJobId);
   return (
     <div className="space-y-4">
@@ -103,11 +115,12 @@ export default function BatchQueuePage() {
                     <span className="mt-1 block truncate text-xs tabular-nums text-ink-3">{[j.project, when(j.created_at), `${(j.saved_frames || 0).toLocaleString()} saved`].filter(Boolean).join(" \u00b7 ")}</span>
                   </button>
                   {can.pause && <Progress label="Job progress" value={j.progress} className="mt-2.5" />}
-                  {(can.resume || can.pause || can.stop) && (
+                  {(can.resume || can.pause || can.stop || !isActive(j)) && (
                     <div className="relative z-10 mt-2.5 flex w-fit gap-2">
                       {can.resume && <Button variant="outline" size="sm" onClick={() => void act(j.id, "resume")}><Play />Resume</Button>}
                       {can.pause && <Button variant="outline" size="sm" onClick={() => void act(j.id, "pause")}><Pause />Pause</Button>}
                       {can.stop && <Button variant="danger" size="sm" onClick={() => void act(j.id, "stop")}><Square />Stop</Button>}
+                      {!isActive(j) && <Button variant="ghost" size="sm" title="Delete this job" onClick={() => void removeJob(j.id)}><Trash2 />Delete</Button>}
                     </div>
                   )}
                 </div>

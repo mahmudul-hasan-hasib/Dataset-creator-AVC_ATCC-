@@ -25,12 +25,12 @@ from app.core.config import (
     ensure_dirs, input_dir, load_config, output_dir, save_config,
 )
 from app.core.db import (
-    fetchall, fetchone, frame_stats, get_classes, get_frame, init_db, insert_frame, list_frames, list_queue_items, save_classes,
-    update_frame_detections, update_frame_review, update_row, upsert_job, upsert_queue_item,
+    execute, fetchall, fetchone, frame_stats, get_classes, get_frame, init_db, insert_frame, list_frames, list_queue_items, save_classes,
+    transaction, update_frame_detections, update_frame_review, update_row, upsert_job, upsert_queue_item,
 )
 from app.core.exporter import export_dataset, next_frame_basename, plan_split, save_raw_image, save_yolo_labels
 from app.core.job_store import (
-    RESUMABLE, append_log, current_job, get_job, get_logs, list_jobs as list_jobs_public, publish_job, recover_jobs, request_action, version,
+    ACTIVE, RESUMABLE, append_log, current_job, get_job, get_logs, list_jobs as list_jobs_public, publish_job, recover_jobs, request_action, version,
 )
 from app.core import preview_service
 from app.core.preview_service import preview_status
@@ -345,6 +345,24 @@ def _videos_in(folder: Path) -> List[Path]:
 def list_videos() -> Dict[str, Any]:
     folder = input_dir(load_config())
     return {"ok": True, "folder": str(folder), "videos": [{"name": str(p.relative_to(folder)), "path": str(p), "size": p.stat().st_size} for p in _videos_in(folder)]}
+
+
+@app.delete("/api/videos/{name:path}")
+def delete_video(name: str) -> Dict[str, Any]:
+    folder = input_dir(load_config()).resolve()
+    target = (folder / name).resolve()
+    if folder not in target.parents or target.suffix.lower() not in VIDEO_SUFFIXES or not target.is_file():
+        raise HTTPException(status_code=404, detail="Video not found in the input folder")
+    busy = fetchone(
+        "SELECT j.id, j.status FROM jobs j LEFT JOIN video_queue q ON q.job_id=j.id "
+        "WHERE j.status IN ('queued','running','paused') AND (j.video_path=? OR q.video_path=?)",
+        (str(target), str(target)),
+    )
+    if busy:
+        raise HTTPException(status_code=409, detail=f"Cannot remove a video used by active job {busy['id']} ({busy['status']}). Stop it first.")
+    close_readers()
+    target.unlink()
+    return {"ok": True, "deleted": str(target.relative_to(folder))}
 
 
 @app.post("/api/video/upload")
@@ -691,6 +709,32 @@ def get_current_job() -> Dict[str, Any]:
 @app.get("/api/jobs/{job_id}")
 def get_job_endpoint(job_id: str) -> Dict[str, Any]:
     return {"ok": True, "job": _job_or_404(job_id)}
+
+
+@app.delete("/api/jobs/{job_id}")
+def delete_job(job_id: str, delete_output: bool = Query(False)) -> Dict[str, Any]:
+    job = _job_or_404(job_id)
+    if job["status"] in ACTIVE:
+        raise HTTPException(status_code=409, detail=f"Cannot delete a job that is {job['status']}. Stop it first.")
+    removed_outputs: List[str] = []
+    if delete_output:
+        root = output_dir(load_config()).resolve()
+        for item in list_queue_items(job_id):
+            out = str(item.get("output_dir") or "")
+            if not out:
+                continue
+            path = Path(out).resolve()
+            if root in path.parents and path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+                removed_outputs.append(str(path))
+    with transaction():
+        execute("DELETE FROM detections WHERE frame_id IN (SELECT id FROM frames WHERE job_id=?)", (job_id,))
+        execute("DELETE FROM frames WHERE job_id=?", (job_id,))
+        execute("DELETE FROM job_logs WHERE job_id=?", (job_id,))
+        execute("DELETE FROM video_queue WHERE job_id=?", (job_id,))
+        execute("DELETE FROM jobs WHERE id=?", (job_id,))
+    publish_job(job_id)
+    return {"ok": True, "deleted": job_id, "deleted_output_folders": removed_outputs}
 
 
 @app.get("/api/jobs/{job_id}/logs")

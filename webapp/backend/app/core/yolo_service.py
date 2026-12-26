@@ -406,7 +406,8 @@ class YoloService:
         out = frame_bgr.copy()
         for d in detections:
             x1, y1, x2, y2 = [int(round(v)) for v in d["xyxy"]]
-            label = f"{d['class_name']} {d['conf']:.2f}"
+            track_id = d.get("track_id") if d.get("track_id") is not None else d.get("tracker_id")
+            label = f"#{track_id} {d['class_name']} {d['conf']:.2f}" if track_id is not None else f"{d['class_name']} {d['conf']:.2f}"
             cv2.rectangle(out, (x1, y1), (x2, y2), (56, 189, 248), 2)
             (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
             y = max(0, y1 - th - 6)

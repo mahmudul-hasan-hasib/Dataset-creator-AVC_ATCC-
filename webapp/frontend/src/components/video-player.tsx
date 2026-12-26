@@ -338,7 +338,7 @@ export const VideoPlayer = forwardRef<PlayerHandle, Props>(function VideoPlayer(
       pending = pending.filter((r) => {
         if (Math.abs(r.frame_index - now) > jump * Math.max(1, latest.current.speed)) return false;
         if (isPlaying && r.frame_index > now) return true;
-        tracks.update(r.frame_index, r.detections);
+        tracks.update(r.frame_index, r.detections, r);
         source = r;
         dirty = true;
         return false;
@@ -399,7 +399,8 @@ function drawBoxes(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D,
   const labels: Parameters<typeof placeLabel>[0] = [];
   for (const d of detections) {
     const [x1, y1, x2, y2] = d.xyxy.map((v) => v * scale);
-    const label = `${d.class_name} ${d.conf.toFixed(2)}`;
+    const trackId = d.track_id ?? d.tracker_id;
+    const label = `${trackId != null ? `#${trackId} ` : ''}${d.class_name} ${d.conf.toFixed(2)}`;
     const width = context.measureText(label).width + 8 * unit;
     const at = placeLabel(labels, { x: x1, y: y1 }, width, 18 * unit, canvas.width);
     context.strokeStyle = context.fillStyle = classColor(d.class_name);

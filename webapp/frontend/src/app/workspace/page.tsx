@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Camera, CircleAlert, Pause, Play, Plus, RefreshCw, RotateCcw, ScanSearch, Square } from "lucide-react";
+import { Camera, CircleAlert, Pause, Play, Plus, RefreshCw, RotateCcw, ScanSearch, Square, Trash2 } from "lucide-react";
 import { isActive, useApp, type Job, type ModelStatus } from "@/components/app-context";
 import { VideoPlayer, type PlayerHandle, type PlayerStats, type PreviewState } from "@/components/video-player";
 import { JobStatus } from "@/components/job-status";
@@ -93,6 +93,21 @@ export default function WorkspacePage() {
       applyVideo(await apiForm<OpenResult>("/api/video/upload", form));
       void loadVideos(false);
     } catch (e) { note("ERROR", `Upload failed: ${errorText(e)}`); }
+    finally { setBusy(""); }
+  };
+  const removeVideo = async () => {
+    const current = videos.find((v) => v.path === videoPath);
+    if (!current || busy) return;
+    if (!window.confirm(`Remove "${current.name}" from the input folder?`)) return;
+    setBusy("open");
+    try {
+      const rel = current.name.replace(/\\/g, "/").split("/").map(encodeURIComponent).join("/");
+      await api(`/api/videos/${rel}`, { method: "DELETE" });
+      setPlaying(false); setStats(null); setPreview(null); setCurrentFrame(0);
+      setVideoPath(""); setVideoName(""); setVideoMeta(null);
+      await loadVideos(false);
+      note("INFO", `Removed ${current.name}`);
+    } catch (e) { note("ERROR", `Could not remove video: ${errorText(e)}`); }
     finally { setBusy(""); }
   };
 
@@ -218,6 +233,7 @@ export default function WorkspacePage() {
         {videoMeta && <VideoDetails meta={videoMeta} path={videoPath} speed={speed} stats={stats} />}
         <Button variant="ghost" size="icon" aria-label="Refresh list" title="Look for new videos in the input folder" onClick={() => void loadVideos(false)} disabled={!!busy}><RefreshCw /></Button>
         <FileButton accept=".mkv,.mp4,.avi,.mov,.m4v,.webm,.ts,.m2ts" onFile={(f) => void uploadVideo(f)} disabled={!!busy}><Plus />Add video</FileButton>
+        <Button variant="ghost" size="icon" aria-label="Remove video" title="Remove the selected video from the input folder" onClick={() => void removeVideo()} disabled={!!busy || !videos.some((v) => v.path === videoPath)}><Trash2 /></Button>
         <Segmented label="Mode" value={mode} options={MODES} onChange={setMode} className="ml-auto" />
       </div>
 

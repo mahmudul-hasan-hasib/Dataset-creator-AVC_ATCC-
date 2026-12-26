@@ -262,7 +262,7 @@ class JobRunner:
                 break
             index = actual
             detections = self.model.detect(frame, conf=detection_floor(self.cfg))
-            tracker.update(index, detections)
+            tracker.update(index, detections, frame_size=(frame.shape[1], frame.shape[0]))
             decision = decide(index, detections, self.cfg, state, blur_fn=lambda: laplacian_blur_score(frame),
                               hash_fn=lambda: combined_hash(frame), selected=self.selected, caps=self.caps)
             stats["scanned"] += 1
