@@ -1,0 +1,27 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      - FRAME_APP_DATA_DIR=/data
+      # Inside a container every request looks remote. Create the admin account right after the first start.
+      - FRAME_APP_REMOTE_SETUP=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility,video
+    volumes:
+      - ./backend/models:/app/models
+      - ../input:/data/input
+      - ../output:/data/output
+      - appdata:/data
+    ports:
+      - "8000:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  appdata:

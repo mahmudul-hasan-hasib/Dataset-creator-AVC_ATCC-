@@ -1,0 +1,11 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+pydantic>=2.7.0
+opencv-python-headless>=4.8.0
+numpy>=1.24.0
+ultralytics>=8.2.0
+PyYAML>=6.0.1
+imageio-ffmpeg>=0.5.1  # bundled ffmpeg for preview copies
+pytest>=8.0
+httpx>=0.27  # used by the API tests

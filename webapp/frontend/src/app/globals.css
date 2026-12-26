@@ -1,0 +1,121 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Colours come from the RAL "traffic" paints of road signs and markings: blue 5017 (actions),
+ * green 6024, red 3020 and yellow 1023 (states), greys 7042/7043 and black 9017 (surfaces, text).
+ * RGB channels, so Tailwind can add opacity. Text pairs keep a contrast of at least 4.5:1.
+ */
+:root {
+  color-scheme: light;
+  --canvas: 242 244 244;
+  --panel: 255 255 255;
+  --inset: 246 248 248;
+  --hover: 235 239 239;
+  --track: 221 227 228;
+  --well: 228 233 234;
+  --raised: 255 255 255;
+  --line: 220 225 226;
+  --line-strong: 160 171 175;
+  --ink: 26 32 34;
+  --ink-2: 71 80 85;
+  --ink-3: 98 109 113;
+  --accent: 0 91 140;
+  --accent-hover: 0 73 113;
+  --accent-soft: 224 237 244;
+  --accent-text: 0 82 127;
+  --good: 0 122 75;
+  --good-hover: 0 98 60;
+  --good-soft: 223 241 232;
+  --good-text: 0 95 58;
+  --warn: 247 181 0;
+  --warn-hover: 222 162 0;
+  --warn-soft: 255 242 204;
+  --warn-text: 107 74 0;
+  --bad: 187 30 16;
+  --bad-hover: 156 24 12;
+  --bad-soft: 251 232 230;
+  --bad-text: 160 26 14;
+}
+.dark {
+  color-scheme: dark;
+  --canvas: 15 19 20;
+  --panel: 23 28 30;
+  --inset: 29 35 37;
+  --hover: 37 44 47;
+  --track: 47 56 60;
+  --well: 12 15 16;
+  --raised: 50 60 64;
+  --line: 43 51 55;
+  --line-strong: 79 91 96;
+  --ink: 233 237 238;
+  --ink-2: 183 193 196;
+  --ink-3: 143 155 160;
+  --accent: 24 120 175;
+  --accent-hover: 33 137 196;
+  --accent-soft: 18 49 63;
+  --accent-text: 127 198 238;
+  --good: 15 127 80;
+  --good-hover: 19 145 92;
+  --good-soft: 16 44 32;
+  --good-text: 104 210 161;
+  --warn: 247 181 0;
+  --warn-hover: 255 198 41;
+  --warn-soft: 51 41 14;
+  --warn-text: 243 198 87;
+  --bad: 203 53 39;
+  --bad-hover: 220 70 55;
+  --bad-soft: 59 27 23;
+  --bad-text: 255 162 150;
+}
+
+@layer base {
+  body { @apply bg-canvas font-sans text-sm text-ink antialiased; }
+  :focus-visible { outline: 2px solid rgb(var(--accent-text)); outline-offset: 2px; }
+  input[type="checkbox"] { accent-color: rgb(var(--accent)); }
+  summary::-webkit-details-marker { display: none; }
+}
+
+@layer components {
+  .field {
+    @apply h-9 w-full rounded-md border border-line-strong bg-panel px-3 text-sm text-ink placeholder:text-ink-3 disabled:opacity-50;
+  }
+  .field:focus-visible { outline-offset: -1px; }
+  .field[aria-invalid="true"] { border-color: rgb(var(--bad)); }
+
+  .data-table { @apply w-full text-left; }
+  .data-table th { @apply whitespace-nowrap border-b px-3 py-2 text-xs font-medium text-ink-3 first:pl-4 last:pr-4; }
+  .data-table td { @apply border-b px-3 py-2.5 align-middle first:pl-4 last:pr-4; }
+  .data-table tbody tr:last-child td { border-bottom: 0; }
+}
+
+/* The player's buttons follow the width of the player, which the menu and the side panel change. */
+.player-controls { container-type: inline-size; }
+.controls { @apply flex items-center justify-between gap-2; }
+.transport { @apply flex items-center gap-2; }
+@container (max-width: 640px) {
+  .controls { flex-wrap: wrap; }
+  .transport { order: -1; flex-basis: 100%; justify-content: center; }
+}
+@container (max-width: 360px) {
+  .transport { flex-wrap: wrap; }
+  .transport > .play { order: -1; flex-basis: 100%; }
+  .transport > [role="group"] { flex: 1; }
+}
+
+/* The timeline. --at is the position from 0 to 1; the thumb is 14px wide. */
+.timeline {
+  --fill: linear-gradient(rgb(var(--accent)), rgb(var(--accent))) 0 / calc(7px + (100% - 14px) * var(--at, 0)) 100% no-repeat rgb(var(--track));
+  @apply h-5 w-full cursor-pointer appearance-none rounded bg-transparent disabled:cursor-default disabled:opacity-50;
+}
+.timeline::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--fill); }
+.timeline::-moz-range-track { height: 6px; border-radius: 3px; background: var(--fill); }
+.timeline::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; margin-top: -4px; border-radius: 50%;
+  background: rgb(var(--accent)); border: 2px solid rgb(var(--panel)); box-shadow: 0 0 0 1px rgb(var(--accent));
+}
+.timeline::-moz-range-thumb {
+  box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%;
+  background: rgb(var(--accent)); border: 2px solid rgb(var(--panel)); box-shadow: 0 0 0 1px rgb(var(--accent));
+}

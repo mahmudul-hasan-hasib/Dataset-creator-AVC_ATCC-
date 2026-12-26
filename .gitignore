@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+fe/
+
+# Node/Next
+node_modules/
+.next/
+.next-prod/
+*.tsbuildinfo
+next-env.d.ts
+
+# Env/local
+.env
+.env.*
+!.env.local.example
+
+# Videos, results and app state
+/input/
+/output/
+webapp/backend/config.json
+webapp/backend/*.db
+webapp/backend/*.db-*
+webapp/backend/preview_cache/
+webapp/backend/staging/
+webapp/backend/uploads/
+webapp/backend/outputs/
+
+# Models
+webapp/backend/models/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.safetensors
+
+# IDE/OS
+.vscode/
+.DS_Store
+Thumbs.db
